@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ગ્રામ પંચાયત હિસાબી સોફ્ટવેર</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- લોગિન સ્ક્રીન -->
+<div id="loginScreen" class="login-wrapper">
+    <div class="login-box">
+        <h2>ગ્રામ પંચાયત હિસાબી પોર્ટલ</h2>
+        <p>કૃપા કરીને તમારું લોગિન આઈડી અને પાસવર્ડ દાખલ કરો</p>
+        <div class="form-group">
+            <label>હોદ્દો પસંદ કરો:</label>
+            <select id="loginRole">
+                <option value="talati">તલાટી કમ મંત્રી (Admin)</option>
+                <option value="sarpanch">સરપંચ શ્રી (View & Audit)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>પાસવર્ડ (ડિફોલ્ટ: 1234):</label>
+            <input type="password" id="loginPass" placeholder="પાસવર્ડ લખો">
+        </div>
+        <button class="btn-submit" style="width:100%;" onclick="checkLogin()">લોગિન કરો</button>
+    </div>
+</div>
+
+<!-- મુખ્ય સોફ્ટવેર (લોગિન પછી દેખાશે) -->
+<div id="mainApp" style="display: none;">
+
+    <header>
+        <div class="header-top">
+            <div>
+                <h1>ગ્રામ પંચાયત કચેરી - ડિજિટલ હિસાબી પોર્ટલ</h1>
+                <p>લોગિન: <span id="currentUserRole"></span></p>
+            </div>
+            <button class="btn-logout" onclick="logout()">લોગઆઉટ (Logout)</button>
+        </div>
+    </header>
+
+    <nav>
+        <button class="active" onclick="showTab('dashboard', this)">ડેશબોર્ડ</button>
+        <button onclick="showTab('properties', this)">મિલકત રજિસ્ટર (નમૂનો ૮)</button>
+        <button onclick="showTab('demand', this)">બાકી વેરાની યાદી (નમૂનો ૯)</button>
+        <button onclick="showTab('tax', this)">વેરા વસૂલાત (નમૂનો ૧૦)</button>
+        <button onclick="showTab('cashbook', this)">રોજમેળ (નમૂનો ૧)</button>
+    </nav>
+
+    <div class="container">
+
+        <!-- ૧. ડેશબોર્ડ -->
+        <div id="dashboard" class="section active">
+            <div class="header-flex">
+                <h2>હિસાબી સારાંશ</h2>
+                <button class="btn-danger" onclick="clearAllData()">બધો ડેટા રીસેટ કરો</button>
+            </div>
+            <div class="cards">
+                <div class="card blue">
+                    <h3>કુલ મિલકતો</h3>
+                    <p id="dashProps">0</p>
+                </div>
+                <div class="card orange">
+                    <h3>કુલ બાકી વેરો (લેણું)</h3>
+                    <p id="dashPendingTax">₹ 0</p>
+                </div>
+                <div class="card green">
+                    <h3>કુલ આવક (જમા)</h3>
+                    <p id="dashIncome">₹ 0</p>
+                </div>
+                <div class="card red">
+                    <h3>કુલ ખર્ચ (ઉધાર)</h3>
+                    <p id="dashExpense">₹ 0</p>
+                </div>
+                <div class="card purple">
+                    <h3>હાલની બંધ સિલક</h3>
+                    <p id="dashBalance">₹ 0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ૨. મિલકત રજિસ્ટર (નમૂનો ૮) -->
+        <div id="properties" class="section">
+            <h2>મિલકત આકારણી રજિસ્ટર (નમૂનો નં. ૮)</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>મકાન / મિલકત નંબર:</label>
+                    <input type="text" id="propHouseNo" placeholder="દા.ત. ૧૦૧">
+                </div>
+                <div class="form-group">
+                    <label>ખાતેદારનું પૂરું નામ:</label>
+                    <input type="text" id="propOwner" placeholder="ખાતેદારનું નામ">
+                </div>
+                <div class="form-group">
+                    <label>પાછલો બાકી વેરો (₹):</label>
+                    <input type="number" id="propArrears" value="0">
+                </div>
+                <div class="form-group">
+                    <label>ચાલુ વર્ષનો કુલ વેરો (₹):</label>
+                    <input type="number" id="propTax" placeholder="દા.ત. ૫૦૦">
+                </div>
+            </div>
+            <button class="btn-submit" onclick="addProperty()">મિલકત રજિસ્ટરમાં ઉમેરો</button>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>મકાન નં.</th>
+                        <th>ખાતેદારનું નામ</th>
+                        <th>પાછલો બાકી (₹)</th>
+                        <th>ચાલુ વેરો (₹)</th>
+                        <th>કુલ માંગણું (₹)</th>
+                    </tr>
+                </thead>
+                <tbody id="propertyTable"></tbody>
+            </table>
+        </div>
+
+        <!-- ૩. બાકી વેરાની યાદી (નમૂનો ૯ - Demand Register) -->
+        <div id="demand" class="section">
+            <div class="header-flex">
+                <h2>બાકી વેરાની યાદી (નમૂનો નં. ૯)</h2>
+                <button class="btn-excel" onclick="exportDemandCSV()">બાકી વેરાની યાદી ડાઉનલોડ (Excel)</button>
+            </div>
+            <p class="info-text">જે ખાતેદારોનો વેરો ભરવાનો બાકી છે તેમની યાદી નીચે મુજબ છે:</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>મકાન નં.</th>
+                        <th>ખાતેદારનું નામ</th>
+                        <th>કુલ વેરો (₹)</th>
+                        <th>વસૂલ થયેલ (₹)</th>
+                        <th>બાકી રહેલ વેરો (₹)</th>
+                        <th>સ્થિતિ</th>
+                    </tr>
+                </thead>
+                <tbody id="demandTable"></tbody>
+            </table>
+        </div>
+
+        <!-- ૪. વેરા વસૂલાત (નમૂનો ૧૦) -->
+        <div id="tax" class="section">
+            <h2>વેરા વસૂલાત પહોંચ (નમૂનો નં. ૧૦)</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>પાવતી નંબર:</label>
+                    <input type="text" id="recNo" readonly>
+                </div>
+                <div class="form-group">
+                    <label>તારીખ:</label>
+                    <input type="date" id="recDate">
+                </div>
+                <div class="form-group">
+                    <label>મકાન નંબર (લખતા જ બાકી વેરો દેખાશે):</label>
+                    <input type="text" id="houseNo" onkeyup="autoFillOwner()" placeholder="મકાન નંબર લખો">
+                </div>
+                <div class="form-group">
+                    <label>ખાતેદારનું નામ:</label>
+                    <input type="text" id="ownerName" placeholder="નામ">
+                </div>
+                <div class="form-group">
+                    <label>પાછલો બાકી વેરો વસૂલ (₹):</label>
+                    <input type="number" id="arrears" value="0">
+                </div>
+                <div class="form-group">
+                    <label>ચાલુ ઘરવેરો વસૂલ (₹):</label>
+                    <input type="number" id="houseTax" value="0">
+                </div>
+                <div class="form-group">
+                    <label>પાણીવેરો વસૂલ (₹):</label>
+                    <input type="number" id="waterTax" value="0">
+                </div>
+                <div class="form-group">
+                    <label>દીવાબત્તી / સફાઈ વેરો વસૂલ (₹):</label>
+                    <input type="number" id="lightTax" value="0">
+                </div>
+            </div>
+            <button class="btn-submit" onclick="generateReceipt()">પાવતી બનાવો અને ખાતામાં જમા કરો</button>
+
+            <!-- પ્રિન્ટ પાવતી બોક્સ -->
+            <div id="receiptPreview">
+                <h3 class="text-center">ગ્રામ પંચાયત વેરા વસૂલાત પહોંચ (નમૂનો નં. ૧૦)</h3>
+                <hr>
+                <p><strong>પાવતી નં:</strong> <span id="pRecNo"></span> &nbsp;|&nbsp; <strong>તારીખ:</strong> <span id="pDate"></span></p>
+                <p><strong>મકાન નં:</strong> <span id="pHouse"></span> &nbsp;|&nbsp; <strong>ખાતેદાર:</strong> <span id="pName"></span></p>
+                <table>
+                    <tr><th>વેરાની વિગત</th><th>રકમ (₹)</th></tr>
+                    <tr><td>પાછલો બાકી વેરો</td><td id="pArrears">0</td></tr>
+                    <tr><td>ચાલુ ઘરવેરો</td><td id="pHouseTax">0</td></tr>
+                    <tr><td>પાણીવેરો</td><td id="pWaterTax">0</td></tr>
+                    <tr><td>દીવાબત્તી / સફાઈ વેરો</td><td id="pLightTax">0</td></tr>
+                    <tr><th>કુલ વસૂલ રકમ</th><th id="pTotal">0</th></tr>
+                </table>
+                <p class="sign-line"><strong>તલાટી કમ મંત્રી / ક્લાર્કની સહી</strong></p>
+                <button class="btn-print no-print" onclick="window.print()">પાવતી પ્રિન્ટ કરો</button>
+            </div>
+        </div>
+
+        <!-- ૫. રોજમેળ (નમૂનો ૧) -->
+        <div id="cashbook" class="section">
+            <div class="header-flex">
+                <h2>સામાન્ય રોજમેળ (નમૂનો નં. ૧)</h2>
+                <button class="btn-excel" onclick="exportToCSV()">રોજમેળ Excel ડાઉનલોડ</button>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>તારીખ:</label>
+                    <input type="date" id="cbDate">
+                </div>
+                <div class="form-group">
+                    <label>વ્યવહારનો પ્રકાર:</label>
+                    <select id="cbType">
+                        <option value="Income">આવક (જમા)</option>
+                        <option value="Expense">ખર્ચ (ઉધાર)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>ગ્રાન્ટ / ખાતું:</label>
+                    <select id="cbHead">
+                        <option value="સ્વભંડોળ">સ્વભંડોળ</option>
+                        <option value="૧૫મું નાણાપંચ">૧૫મું નાણાપંચ</option>
+                        <option value="સ્ટેમ્પ ડ્યુટી">સ્ટેમ્પ ડ્યુટી ગ્રાન્ટ</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>રકમ (₹):</label>
